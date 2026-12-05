@@ -4,41 +4,49 @@ function withTimeout(ms: number) {
   return {signal: controller.signal, done: () => clearTimeout(timer)};
 }
 
-async function probe(url: string, accept = 'application/json') {
+function summarize(value: any) {
+  const data = Array.isArray(value) ? value[0] : value?.dados ?? value;
+  if (!data || typeof data !== 'object') return value;
+  const dezenas = data.dezenas ?? data.listaDezenas ?? data.dezenasSorteadasOrdemSorteio;
+  return {
+    keys: Object.keys(data).slice(0, 20),
+    concurso: data.concurso ?? data.numero ?? data.id,
+    data: data.data ?? data.dataSorteio ?? data.dataApuracao,
+    dezenas: Array.isArray(dezenas) ? dezenas.slice(0, 18) : dezenas,
+  };
+}
+
+async function probe(url: string) {
   const start = Date.now();
   const {signal, done} = withTimeout(8000);
   try {
     const response = await fetch(url, {
       signal,
-      headers: {Accept: accept, 'User-Agent': 'Mozilla/5.0 LotoCalibradorPro'},
+      headers: {Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 LotoCalibradorPro'},
     });
     const text = await response.text();
-    return {
-      ok: response.ok,
-      status: response.status,
-      ms: Date.now() - start,
-      snippet: text.slice(0, 180),
-    };
+    let summary: unknown = text.slice(0, 160);
+    try {
+      summary = summarize(JSON.parse(text));
+    } catch {
+      // keep snippet
+    }
+    return {ok: response.ok, status: response.status, ms: Date.now() - start, summary};
   } catch (error) {
     const err = error as {message?: string; cause?: unknown};
-    return {
-      ok: false,
-      error: String(err?.message ?? error),
-      cause: String(err?.cause ?? ''),
-      ms: Date.now() - start,
-    };
+    return {ok: false, error: String(err?.message ?? error), cause: String(err?.cause ?? ''), ms: Date.now() - start};
   } finally {
     done();
   }
 }
 
 export default async function handler(_req: any, res: any) {
-  const [caixa, caixaConcurso, guidiUltimo, guidiLista] = await Promise.all([
-    probe('https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil'),
-    probe('https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil/3845'),
-    probe('https://api.guidi.dev.br/loteria/lotofacil/ultimo'),
-    probe('https://api.guidi.dev.br/loteria/lotofacil/resultados?limite=3'),
+  const [lotoquantLatest, lotoquantSpecific, eaquiLatest, eaquiSpecific] = await Promise.all([
+    probe('https://lotoquant.com.br/v1/resultados/lotofacil'),
+    probe('https://lotoquant.com.br/v1/resultados/lotofacil/3845'),
+    probe('https://loteriaeaqui.com.br/api/v1/lotofacil'),
+    probe('https://loteriaeaqui.com.br/api/v1/lotofacil/3845'),
   ]);
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json({node: process.version, hasFetch: typeof fetch, caixa, caixaConcurso, guidiUltimo, guidiLista});
+  res.status(200).json({node: process.version, hasFetch: typeof fetch, lotoquantLatest, lotoquantSpecific, eaquiLatest, eaquiSpecific});
 }
