@@ -33,6 +33,47 @@ function parseDrawFromOfficialPayload(payload) {
     fonte: "oficial-caixa"
   };
 }
+var LOTOQUANT_URL = "https://lotoquant.com.br/v1/resultados/lotofacil";
+var LOTOQUANT_SPECIFIC_URL = `${LOTOQUANT_URL}/{concurso}`;
+var EAQUI_URL = "https://loteriaeaqui.com.br/api/v1/lotofacil";
+var EAQUI_SPECIFIC_URL = `${EAQUI_URL}/{concurso}`;
+function normalizeDate(value) {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : value.trim();
+}
+function parseDrawFromLotoQuantPayload(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  const root = payload;
+  const obj = root.dados && typeof root.dados === "object" ? root.dados : root;
+  const concurso = Number(obj.concurso ?? obj.numero);
+  const dezenas = uniqueSortedDezenas(obj.dezenas ?? obj.listaDezenas);
+  const data = typeof obj.data === "string" ? normalizeDate(obj.data) : "";
+  if (!Number.isInteger(concurso) || concurso <= 0 || !dezenas || !data) return null;
+  return {
+    concurso,
+    data,
+    dezenas,
+    acumulado: Boolean(obj.acumulou),
+    valorEstimadoProximoConcurso: Number(obj.premio_estimado_centavos ?? 0) / 100,
+    fonte: "api-publica"
+  };
+}
+function parseDrawFromEaquiPayload(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  const obj = payload;
+  const concurso = Number(obj.concurso ?? obj.numero);
+  const dezenas = uniqueSortedDezenas(obj.dezenasSorteadasOrdemCrescente ?? obj.dezenasSorteadasOrdemSorteio ?? obj.dezenas);
+  const data = typeof obj.dataSorteio === "string" ? normalizeDate(obj.dataSorteio) : "";
+  if (!Number.isInteger(concurso) || concurso <= 0 || !dezenas || !data) return null;
+  return {
+    concurso,
+    data,
+    dezenas,
+    acumulado: Boolean(obj.acumulado),
+    valorEstimadoProximoConcurso: Number(obj.valorEstimadoProximoSorteio ?? 0),
+    fonte: "api-publica"
+  };
+}
 function parseConcursoNumber(raw) {
   const n = Number(String(raw ?? "").replace(/\D/g, ""));
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -81,7 +122,14 @@ async function fetchJsonWithTimeout(url, timeoutMs = API_TIMEOUT_MS) {
     clearTimeout(timer);
   }
 }
+async function fetchPublicLatestDraw() {
+  const lotoquant = parseDrawFromLotoQuantPayload(await fetchJsonWithTimeout(LOTOQUANT_URL));
+  if (lotoquant) return lotoquant;
+  return parseDrawFromEaquiPayload(await fetchJsonWithTimeout(EAQUI_URL));
+}
 async function fetchLatestOfficialDraw() {
+  const publicDraw = await fetchPublicLatestDraw();
+  if (publicDraw) return publicDraw;
   const official = parseDrawFromOfficialPayload(await fetchJsonWithTimeout("https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil"));
   if (official) return official;
   const guto = parseDrawFromGutoPayload(await fetchJsonWithTimeout("https://api.guidi.dev.br/loteria/lotofacil/ultimo"));

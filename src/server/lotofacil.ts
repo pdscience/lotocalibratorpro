@@ -46,6 +46,51 @@ export function parseDrawFromOfficialPayload(payload: unknown): DrawPayload | nu
   };
 }
 
+const LOTOQUANT_URL = 'https://lotoquant.com.br/v1/resultados/lotofacil';
+const LOTOQUANT_SPECIFIC_URL = `${LOTOQUANT_URL}/{concurso}`;
+const EAQUI_URL = 'https://loteriaeaqui.com.br/api/v1/lotofacil';
+const EAQUI_SPECIFIC_URL = `${EAQUI_URL}/{concurso}`;
+
+function normalizeDate(value: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : value.trim();
+}
+
+export function parseDrawFromLotoQuantPayload(payload: unknown): DrawPayload | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const root = payload as Record<string, unknown>;
+  const obj = (root.dados && typeof root.dados === 'object' ? (root.dados as Record<string, unknown>) : root) as Record<string, unknown>;
+  const concurso = Number(obj.concurso ?? obj.numero);
+  const dezenas = uniqueSortedDezenas(obj.dezenas ?? obj.listaDezenas);
+  const data = typeof obj.data === 'string' ? normalizeDate(obj.data) : '';
+  if (!Number.isInteger(concurso) || concurso <= 0 || !dezenas || !data) return null;
+  return {
+    concurso,
+    data,
+    dezenas,
+    acumulado: Boolean(obj.acumulou),
+    valorEstimadoProximoConcurso: Number(obj.premio_estimado_centavos ?? 0) / 100,
+    fonte: 'api-publica',
+  };
+}
+
+export function parseDrawFromEaquiPayload(payload: unknown): DrawPayload | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const obj = payload as Record<string, unknown>;
+  const concurso = Number(obj.concurso ?? obj.numero);
+  const dezenas = uniqueSortedDezenas(obj.dezenasSorteadasOrdemCrescente ?? obj.dezenasSorteadasOrdemSorteio ?? obj.dezenas);
+  const data = typeof obj.dataSorteio === 'string' ? normalizeDate(obj.dataSorteio) : '';
+  if (!Number.isInteger(concurso) || concurso <= 0 || !dezenas || !data) return null;
+  return {
+    concurso,
+    data,
+    dezenas,
+    acumulado: Boolean(obj.acumulado),
+    valorEstimadoProximoConcurso: Number(obj.valorEstimadoProximoSorteio ?? 0),
+    fonte: 'api-publica',
+  };
+}
+
 function parseConcursoNumber(raw: unknown): number | null {
   const n = Number(String(raw ?? '').replace(/\D/g, ''));
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -87,7 +132,21 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = API_TIMEOUT_MS): Pr
   } catch { return null; } finally { clearTimeout(timer); }
 }
 
+async function fetchPublicLatestDraw(): Promise<DrawPayload | null> {
+  const lotoquant = parseDrawFromLotoQuantPayload(await fetchJsonWithTimeout(LOTOQUANT_URL));
+  if (lotoquant) return lotoquant;
+  return parseDrawFromEaquiPayload(await fetchJsonWithTimeout(EAQUI_URL));
+}
+
+async function fetchPublicDrawByConcurso(concurso: number): Promise<DrawPayload | null> {
+  const lotoquant = parseDrawFromLotoQuantPayload(await fetchJsonWithTimeout(LOTOQUANT_SPECIFIC_URL.replace('{concurso}', String(concurso))));
+  if (lotoquant) return lotoquant;
+  return parseDrawFromEaquiPayload(await fetchJsonWithTimeout(EAQUI_SPECIFIC_URL.replace('{concurso}', String(concurso))));
+}
+
 export async function fetchLatestOfficialDraw(): Promise<DrawPayload | null> {
+  const publicDraw = await fetchPublicLatestDraw();
+  if (publicDraw) return publicDraw;
   const official = parseDrawFromOfficialPayload(await fetchJsonWithTimeout('https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil'));
   if (official) return official;
   const guto = parseDrawFromGutoPayload(await fetchJsonWithTimeout('https://api.guidi.dev.br/loteria/lotofacil/ultimo'));
@@ -97,6 +156,8 @@ export async function fetchLatestOfficialDraw(): Promise<DrawPayload | null> {
 }
 
 export async function fetchOfficialDrawByConcurso(concurso: number): Promise<DrawPayload | null> {
+  const publicDraw = await fetchPublicDrawByConcurso(concurso);
+  if (publicDraw) return publicDraw;
   const official = parseDrawFromOfficialPayload(await fetchJsonWithTimeout(`https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil/${concurso}`));
   if (official) return official;
   const guto = parseDrawFromGutoPayload(await fetchJsonWithTimeout(`https://api.guidi.dev.br/loteria/lotofacil/resultado/${concurso}`));
@@ -107,13 +168,20 @@ export async function fetchOfficialDrawByConcurso(concurso: number): Promise<Dra
 
 export async function fetchRecentOfficialDraws(limit = 10): Promise<DrawPayload[]> {
   const safeLimit = Math.max(1, Math.min(20, Math.floor(limit)));
+  const latest = await fetchPublicLatestDraw();
+  if (latest) {
+    const previousConcursos = Array.from({length: safeLimit - 1}, (_, i) => latest.concurso - 1 - i);
+    const previous = await Promise.all(previousConcursos.map((concurso) => fetchPublicDrawByConcurso(concurso)));
+    const draws = [latest, ...previous.filter((draw): draw is DrawPayload => draw !== null)];
+    if (draws.length > 0) return draws.sort((a, b) => b.concurso - a.concurso);
+  }
   const gutoRecent = parseDrawListFromGutoPayload(await fetchJsonWithTimeout(`https://api.guidi.dev.br/loteria/lotofacil/resultados?limite=${safeLimit}`, 9000)).slice(0, safeLimit);
   if (gutoRecent.length > 0) return gutoRecent;
-  const latest = await fetchLatestOfficialDraw();
-  if (!latest) return [];
-  const draws: DrawPayload[] = [latest];
+  const officialLatest = await fetchLatestOfficialDraw();
+  if (!officialLatest) return [];
+  const draws: DrawPayload[] = [officialLatest];
   for (let i = 1; i < safeLimit; i++) {
-    const prev = await fetchOfficialDrawByConcurso(latest.concurso - i);
+    const prev = await fetchOfficialDrawByConcurso(officialLatest.concurso - i);
     if (prev) draws.push(prev);
   }
   return draws.sort((a, b) => b.concurso - a.concurso);

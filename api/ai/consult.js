@@ -115,6 +115,10 @@ var REFERENCE_DRAWS = [
   { concurso: 3250, data: "22/11/2026", dezenas: [1, 3, 5, 6, 7, 10, 11, 13, 15, 16, 18, 19, 21, 22, 25], acumulado: true, valorEstimadoProximoConcurso: 42e5, fonte: "cache-local" },
   { concurso: 3249, data: "21/11/2026", dezenas: [1, 2, 4, 6, 8, 9, 11, 12, 13, 15, 17, 19, 20, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" }
 ];
+var LOTOQUANT_URL = "https://lotoquant.com.br/v1/resultados/lotofacil";
+var LOTOQUANT_SPECIFIC_URL = `${LOTOQUANT_URL}/{concurso}`;
+var EAQUI_URL = "https://loteriaeaqui.com.br/api/v1/lotofacil";
+var EAQUI_SPECIFIC_URL = `${EAQUI_URL}/{concurso}`;
 
 // serverless/ai/consult.ts
 function normalizeDezenas(value) {
