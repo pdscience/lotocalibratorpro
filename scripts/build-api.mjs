@@ -6,6 +6,7 @@ const entryPoints = [
   'serverless/lotofacil/[concurso].ts',
   'serverless/ai/consult.ts',
   'serverless/sync/bets.ts',
+  'serverless/version.ts',
 ];
 
 await build({

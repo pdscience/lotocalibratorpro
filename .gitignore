@@ -11,5 +11,3 @@ coverage/
 .data/
 dev-dist/
 
-# generated serverless functions
-api/**/*.js
