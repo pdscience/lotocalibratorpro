@@ -7,6 +7,7 @@ const entryPoints = [
   'serverless/ai/consult.ts',
   'serverless/sync/bets.ts',
   'serverless/version.ts',
+  'serverless/debug-sources.ts',
 ];
 
 await build({
