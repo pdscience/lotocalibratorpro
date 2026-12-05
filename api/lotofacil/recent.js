@@ -1,15 +1,15 @@
 // src/server/lotofacil.ts
 var REFERENCE_DRAWS = [
-  { concurso: 3258, data: "02/12/2026", dezenas: [1, 2, 4, 5, 7, 9, 10, 12, 13, 15, 17, 19, 21, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3257, data: "01/12/2026", dezenas: [1, 3, 4, 6, 8, 10, 11, 13, 14, 16, 18, 20, 22, 24, 25], acumulado: true, valorEstimadoProximoConcurso: 45e5, fonte: "cache-local" },
-  { concurso: 3256, data: "29/11/2026", dezenas: [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 19, 21, 22, 24], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3255, data: "28/11/2026", dezenas: [1, 2, 4, 6, 7, 9, 10, 13, 14, 16, 18, 19, 20, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3254, data: "27/11/2026", dezenas: [1, 3, 5, 7, 8, 10, 12, 13, 15, 16, 17, 20, 21, 22, 24], acumulado: true, valorEstimadoProximoConcurso: 38e5, fonte: "cache-local" },
-  { concurso: 3253, data: "26/11/2026", dezenas: [2, 4, 5, 6, 8, 10, 11, 12, 14, 16, 17, 19, 21, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3252, data: "25/11/2026", dezenas: [1, 2, 3, 6, 7, 9, 11, 13, 14, 15, 18, 20, 22, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3251, data: "24/11/2026", dezenas: [2, 3, 4, 5, 8, 9, 10, 12, 14, 16, 17, 18, 21, 24, 25], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" },
-  { concurso: 3250, data: "22/11/2026", dezenas: [1, 3, 5, 6, 7, 10, 11, 13, 15, 16, 18, 19, 21, 22, 25], acumulado: true, valorEstimadoProximoConcurso: 42e5, fonte: "cache-local" },
-  { concurso: 3249, data: "21/11/2026", dezenas: [1, 2, 4, 6, 8, 9, 11, 12, 13, 15, 17, 19, 20, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 17e5, fonte: "cache-local" }
+  { concurso: 3846, data: "04/12/2026", dezenas: [1, 2, 6, 8, 10, 11, 12, 15, 16, 17, 20, 21, 22, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3845, data: "03/12/2026", dezenas: [2, 3, 4, 5, 6, 7, 8, 11, 13, 14, 17, 20, 21, 23, 25], acumulado: true, valorEstimadoProximoConcurso: 5e6, fonte: "cache-local" },
+  { concurso: 3844, data: "02/12/2026", dezenas: [3, 4, 5, 6, 7, 9, 10, 12, 13, 15, 18, 21, 22, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3843, data: "01/12/2026", dezenas: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 21, 24, 25], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3842, data: "30/11/2026", dezenas: [3, 4, 6, 8, 9, 10, 12, 13, 14, 15, 18, 20, 21, 23, 24], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3841, data: "29/11/2026", dezenas: [3, 4, 5, 8, 10, 12, 13, 14, 16, 17, 18, 21, 22, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3840, data: "27/11/2026", dezenas: [1, 2, 5, 6, 7, 8, 9, 12, 13, 14, 15, 17, 18, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3839, data: "26/11/2026", dezenas: [1, 3, 4, 5, 7, 8, 9, 10, 12, 14, 15, 18, 19, 21, 24], acumulado: true, valorEstimadoProximoConcurso: 85e5, fonte: "cache-local" },
+  { concurso: 3838, data: "25/11/2026", dezenas: [1, 2, 5, 7, 8, 10, 11, 12, 13, 15, 16, 17, 20, 23, 25], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" },
+  { concurso: 3837, data: "24/11/2026", dezenas: [3, 4, 5, 7, 8, 10, 11, 14, 16, 17, 20, 22, 23, 24, 25], acumulado: false, valorEstimadoProximoConcurso: 2e6, fonte: "cache-local" }
 ];
 function uniqueSortedDezenas(value) {
   if (!Array.isArray(value)) return null;
