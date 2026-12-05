@@ -1,0 +1,6 @@
+{
+  "name": "LotoCalibrador Pro",
+  "description": "Plataforma estatística para geração, calibragem dinâmica e fechamento matemático de jogos da Lotofácil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
